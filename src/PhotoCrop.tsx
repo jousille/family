@@ -1,9 +1,21 @@
-import { useEffect, useState } from 'react';
-export default function PhotoCrop({file,onSave,onCancel}:{file:File;onSave:(photo:string)=>void;onCancel:()=>void}){
- const [url,setUrl]=useState('');const [zoom,setZoom]=useState(1);const [x,setX]=useState(50);const [y,setY]=useState(50);const [error,setError]=useState('');
- const [size,setSize]=useState({w:0,h:0});
- useEffect(()=>{const u=URL.createObjectURL(file);setUrl(u);return()=>URL.revokeObjectURL(u)},[file]);
- function save(){const img=new Image();img.onload=()=>{try{const side=Math.min(img.naturalWidth,img.naturalHeight)/zoom;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');if(!ctx)throw Error();ctx.drawImage(img,(img.naturalWidth-side)*x/100,(img.naturalHeight-side)*y/100,side,side,0,0,512,512);onSave(canvas.toDataURL('image/jpeg',0.88))}catch{setError('Не удалось обработать фото')}};img.onerror=()=>setError('Не удалось открыть фото');img.src=url}
- const side=Math.min(size.w,size.h)/zoom;const scale=side?240/side:0;
- return <div className="crop-box"><h3>Кадрирование</h3><div className="crop-preview"><img src={url} alt="Предпросмотр" onLoad={e=>setSize({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight})} onError={()=>setError('Не удалось открыть фото')} style={{width:size.w*scale,height:size.h*scale,left:-(size.w-side)*scale*x/100,top:-(size.h-side)*scale*y/100}}/></div><label>Масштаб<input type="range" min="1" max="3" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label><label>По горизонтали<input type="range" min="0" max="100" value={x} onChange={e=>setX(+e.target.value)}/></label><label>По вертикали<input type="range" min="0" max="100" value={y} onChange={e=>setY(+e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<div className="family-actions"><button type="button" className="primary" disabled={!size.w||!!error} onClick={save}>Готово</button><button type="button" className="secondary" onClick={onCancel}>Отмена</button></div></div>
+import { useEffect, useRef, useState } from 'react';
+export default function PhotoCrop({file,onSave,onCancel}:{file:File|string;onSave:(photo:string)=>void;onCancel:()=>void}){
+ const canvas=useRef<HTMLCanvasElement>(null);const [ready,setReady]=useState(false);const [error,setError]=useState('');
+ useEffect(()=>{
+ const el=canvas.current!;const ctx=el.getContext('2d');if(!ctx){setError('Не удалось открыть редактор');return}
+ const source=new Image();let scale=1,cx=.5,cy=.5,loaded=false,live=true;
+ const url=typeof file==='string'?file:URL.createObjectURL(file);
+ const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
+ const pointers=new Map<number,[number,number]>();
+ function draw(){if(!loaded||!ctx)return;const side=Math.min(source.naturalWidth,source.naturalHeight)/scale;ctx.fillStyle='#fff';ctx.fillRect(0,0,800,800);ctx.drawImage(source,(source.naturalWidth-side)*cx,(source.naturalHeight-side)*cy,side,side,0,0,800,800)}
+ function move(dx:number,dy:number){const side=Math.min(source.naturalWidth,source.naturalHeight)/scale;const factor=side/Math.max(1,el.getBoundingClientRect().width);cx=clamp(cx-dx*factor/Math.max(1,source.naturalWidth-side),0,1);cy=clamp(cy-dy*factor/Math.max(1,source.naturalHeight-side),0,1)}
+ function down(e:PointerEvent){if(!loaded)return;el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])}
+ function motion(e:PointerEvent){const old=pointers.get(e.pointerId);if(!loaded||!old)return;const other=[...pointers].find(([id])=>id!==e.pointerId)?.[1];if(other){const before=Math.hypot(old[0]-other[0],old[1]-other[1]);if(before>0)scale=clamp(scale*Math.hypot(e.clientX-other[0],e.clientY-other[1])/before,1,3)}move((e.clientX-old[0])/(other?2:1),(e.clientY-old[1])/(other?2:1));pointers.set(e.pointerId,[e.clientX,e.clientY]);draw()}
+ function up(e:PointerEvent){pointers.delete(e.pointerId)}
+ function wheel(e:WheelEvent){if(!loaded)return;e.preventDefault();scale=clamp(scale*Math.exp(-e.deltaY*.002),1,3);draw()}
+ source.onload=()=>{if(!live)return;loaded=true;draw();setReady(true)};source.onerror=()=>{if(live)setError('Не удалось открыть фото')};source.src=url;
+ el.addEventListener('pointerdown',down);el.addEventListener('pointermove',motion);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('wheel',wheel,{passive:false});
+ return()=>{live=false;if(typeof file!=='string')URL.revokeObjectURL(url);el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',motion);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('lostpointercapture',up);el.removeEventListener('wheel',wheel)}
+ },[file]);
+ return <div className="crop-box"><h3>Кадрирование</h3><canvas ref={canvas} width={800} height={800} aria-label="Предпросмотр квадратного фото"/><p className="muted">Перемещайте фото пальцем или мышью, масштабируйте двумя пальцами или колёсиком мыши.</p>{error&&<p role="alert">{error}</p>}<div className="crop-actions"><button type="button" className="secondary" onClick={onCancel}>Отмена</button><button type="button" className="primary" disabled={!ready||!!error} onClick={()=>{try{onSave(canvas.current!.toDataURL('image/jpeg',.75))}catch{setError('Не удалось сохранить фото')}}}>Готово</button></div></div>
 }

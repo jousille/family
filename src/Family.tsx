@@ -16,13 +16,13 @@ export default function Family(){
  const [records,setRecords]=useState<FamilyRecord[]>([]);
  const [draft,setDraft]=useState<FamilyRecord|null>(null);
  const [error,setError]=useState('');
- const [photoFile,setPhotoFile]=useState<File|null>(null);
+ const [photoFile,setPhotoFile]=useState<File|string|null>(null);
  const [busy,setBusy]=useState(false);
  const [ready,setReady]=useState(false);
  useEffect(()=>{let live=true;db.people.toArray().then(v=>{if(live){setRecords(v);setReady(true)}}).catch(()=>{if(live)setError('Не удалось открыть базу данных')});return()=>{live=false}},[]);
  function start(){const now=new Date().toISOString();setDraft({id:crypto.randomUUID(),kind,name:'',createdAt:now,updatedAt:now});setError('')}
  function field(key:Field,value:string){setDraft(p=>p?{...p,[key]:value}:p)}
- async function save(e:React.FormEvent){e.preventDefault();if(!draft||busy)return;const name=draft.name.trim();if(!name)return;
+ async function save(e:React.FormEvent){e.preventDefault();if(!draft||busy||photoFile)return;const name=draft.name.trim();if(!name)return;
  if((draft.importantDates||[]).some(v=>!v.title.trim()||!v.date||!validBirthday(v.date.slice(8,10)+'.'+v.date.slice(5,7),'')||!/^\d{4}-\d{2}-\d{2}$/.test(v.date))){setError('Заполните название и дату каждого памятного события.');return}
  if(!validBirthday(draft.birthday||'',draft.birthYear||'')){setError('Проверьте дату рождения: день и месяц в формате ДД.ММ, год — четырьмя цифрами.');return}
  setBusy(true);try{const item={...draft,name,updatedAt:new Date().toISOString()};await db.people.put(item);setRecords(p=>[...p.filter(x=>x.id!==item.id),item]);setDraft(null);setError('')}catch{setError('Не удалось сохранить карточку')}finally{setBusy(false)}}
@@ -32,7 +32,7 @@ export default function Family(){
  <div className="family-tabs" role="group" aria-label="Тип карточек">{tabs.map(t=><button key={t.id} disabled={busy} aria-pressed={kind===t.id} onClick={()=>{setKind(t.id);setDraft(null);setPhotoFile(null);setError('')}}>{t.label}</button>)}</div>
  {error&&<p className="error" role="alert">{error}</p>}
  {draft?<form onSubmit={save} className="family-form"><h2>{records.some(p=>p.id===draft.id)?'Редактирование':'Новая карточка'}</h2>
- <div className="photo-controls">{draft.photo&&<img className="family-photo" src={draft.photo} alt="Фото карточки"/>}<label>Фотография<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file){if(file.size>20*1024*1024){setError("Фото должно быть не больше 20 МБ");return}setError("");setPhotoFile(file)}}}/></label>{draft.photo&&<button type="button" className="secondary" onClick={()=>setDraft(p=>p?{...p,photo:undefined}:p)}>Удалить фото</button>}</div>{photoFile&&<PhotoCrop file={photoFile} onSave={photo=>{setDraft(p=>p?{...p,photo}:p);setPhotoFile(null)}} onCancel={()=>setPhotoFile(null)}/>}
+ <div className="photo-controls">{draft.photo&&<img className="family-photo" src={draft.photo} alt="Фото карточки"/>}<label>Фотография<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file){if(file.size>15*1024*1024){setError("Фото должно быть не больше 15 МБ");return}setError("");setPhotoFile(file)}}}/></label>{draft.photo&&!photoFile&&<button type="button" className="secondary" onClick={()=>setPhotoFile(draft.photo!)}>Кадрировать фото</button>}{draft.photo&&<button type="button" className="secondary" onClick={()=>{setPhotoFile(null);setDraft(p=>p?{...p,photo:undefined}:p)}}>Удалить фото</button>}</div>{photoFile&&<PhotoCrop key={typeof photoFile==="string"?photoFile:photoFile.name+photoFile.lastModified} file={photoFile} onSave={photo=>{setDraft(p=>p?{...p,photo}:p);setPhotoFile(null)}} onCancel={()=>setPhotoFile(null)}/>}
  <label>Имя<input required maxLength={100} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
  <div className="family-fields"><label>День рождения<input placeholder="ДД.ММ" maxLength={5} value={draft.birthday||''} onChange={e=>field('birthday',e.target.value)}/></label><label>Год рождения (необязательно)<input inputMode="numeric" placeholder="ГГГГ" maxLength={4} value={draft.birthYear||''} onChange={e=>field('birthYear',e.target.value)}/></label>
  {fields[kind].map(([key,label])=><label key={key}>{label}<input value={draft[key]||''} onChange={e=>field(key,e.target.value)}/></label>)}</div>
