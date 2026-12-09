@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bell, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Settings2 } from 'lucide-react';
 import { modules, type ModuleId } from './modules';
 import Family from './Family';
+import Calendar, {Upcoming} from './Calendar';
 
 type Preferences = { order: ModuleId[]; hidden: ModuleId[] };
 const KEY = 'inamora.family.passport.preferences.v1';
@@ -52,10 +53,10 @@ export default function App() {
           <button aria-label={'Выше '+m.label} disabled={!idx} onClick={() => shiftModule(m.id,-1)} className="icon-button"><ChevronUp size={18}/></button>
           <button aria-label={'Ниже '+m.label} disabled={idx===ordered.length-1} onClick={() => shiftModule(m.id,1)} className="icon-button"><ChevronDown size={18}/></button>
         </div>)}
-      </section> : active === 'family' ? <Family/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
+      </section> : active === 'family' ? <Family/> : active === 'calendar' ? <Calendar/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
       <>
         <div className="date-line">{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',weekday:'long'}).format(new Date())}</div>
-        <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><p>Пока нет запланированных событий</p><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
+        <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><Upcoming/><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
         <div className="module-grid">{ordered.filter(m => !prefs.hidden.includes(m.id)).map((m,i) => <button className="module-card" key={m.id} onClick={() => setActive(m.id)}><span className="card-number">{String(i+1).padStart(2,'0')}</span><m.icon size={26} strokeWidth={1.5}/><span className="card-label">{m.label}</span></button>)}</div>
         {!ordered.some(m => !prefs.hidden.includes(m.id)) && <p className="muted empty">Все разделы скрыты. Включите нужные в настройках.</p>}
         <button className="customize" onClick={() => setSettings(true)}><Settings2 size={17}/> Настроить главный экран</button>
