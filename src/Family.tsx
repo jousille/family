@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { db, type FamilyRecord } from './database';
+import { age, validBirthday } from './familyDates';
+type Kind = FamilyRecord['kind'];
+const tabs: {id:Kind;label:string}[]=[{id:'person',label:'Семья'},{id:'contact',label:'Другие близкие'},{id:'pet',label:'Питомцы'}];
+type Field = 'name'|'relation'|'birthday'|'birthYear'|'clothing'|'shoes'|'jewelry'|'preferences'|'notes'|'species'|'breed'|'sex'|'food';
+const fields: Record<Kind, [Field,string][]> = {
+ person:[['relation','Кем приходится'],['clothing','Размер одежды'],['shoes','Размер обуви'],['jewelry','Размер украшений'],['preferences','Предпочтения и интересы']],
+ contact:[['relation','Кем приходится']],
+ pet:[['species','Вид'],['breed','Порода'],['sex','Пол'],['food','Питание']]
+};
+export default function Family(){
+ const [kind,setKind]=useState<Kind>('person');
+ const [records,setRecords]=useState<FamilyRecord[]>([]);
+ const [draft,setDraft]=useState<FamilyRecord|null>(null);
+ const [error,setError]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{let live=true;db.people.toArray().then(v=>{if(live){setRecords(v);setReady(true)}}).catch(()=>{if(live)setError('Не удалось открыть базу данных')});return()=>{live=false}},[]);
+ function start(){const now=new Date().toISOString();setDraft({id:crypto.randomUUID(),kind,name:'',createdAt:now,updatedAt:now});setError('')}
+ function field(key:Field,value:string){setDraft(p=>p?{...p,[key]:value}:p)}
+ async function save(e:React.FormEvent){e.preventDefault();if(!draft||busy)return;const name=draft.name.trim();if(!name)return;
+ if(!validBirthday(draft.birthday||'',draft.birthYear||'')){setError('Проверьте дату рождения: день и месяц в формате ДД.ММ, год — четырьмя цифрами.');return}
+ setBusy(true);try{const item={...draft,name,updatedAt:new Date().toISOString()};await db.people.put(item);setRecords(p=>[...p.filter(x=>x.id!==item.id),item]);setDraft(null);setError('')}catch{setError('Не удалось сохранить карточку')}finally{setBusy(false)}}
+ async function remove(item:FamilyRecord){if(busy||!window.confirm('Удалить карточку «'+item.name+'»? Это действие нельзя отменить.'))return;setBusy(true);try{await db.people.delete(item.id);setRecords(p=>p.filter(x=>x.id!==item.id));setError('')}catch{setError('Не удалось удалить карточку')}finally{setBusy(false)}}
+ const visible=records.filter(p=>p.kind===kind).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+ return <section className="panel family-panel">
+ <div className="family-tabs" role="group" aria-label="Тип карточек">{tabs.map(t=><button key={t.id} disabled={busy} aria-pressed={kind===t.id} onClick={()=>{setKind(t.id);setDraft(null);setError('')}}>{t.label}</button>)}</div>
+ {error&&<p className="error" role="alert">{error}</p>}
+ {draft?<form onSubmit={save} className="family-form"><h2>{records.some(p=>p.id===draft.id)?'Редактирование':'Новая карточка'}</h2>
+ <label>Имя<input required maxLength={100} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
+ <div className="family-fields"><label>День рождения<input placeholder="ДД.ММ" maxLength={5} value={draft.birthday||''} onChange={e=>field('birthday',e.target.value)}/></label><label>Год рождения (необязательно)<input inputMode="numeric" placeholder="ГГГГ" maxLength={4} value={draft.birthYear||''} onChange={e=>field('birthYear',e.target.value)}/></label>
+ {fields[kind].map(([key,label])=><label key={key}>{label}<input value={draft[key]||''} onChange={e=>field(key,e.target.value)}/></label>)}</div>
+ <label>Заметки<textarea rows={3} value={draft.notes||''} onChange={e=>field('notes',e.target.value)}/></label>
+ <div className="family-actions"><button className="primary" disabled={busy} type="submit">Сохранить</button><button className="secondary" disabled={busy} type="button" onClick={()=>{setDraft(null);setError('')}}>Отмена</button></div></form>:<>
+ <div className="family-toolbar"><h2>{tabs.find(t=>t.id===kind)?.label}</h2><button className="primary" disabled={!ready||busy} onClick={start}><Plus size={17}/> Добавить</button></div>
+ {!ready?<p className="muted">Загрузка…</p>:visible.length===0?<p className="muted">Пока нет карточек.</p>:visible.map(p=>{const years=age(p.birthday||'',p.birthYear||'');return <article className="family-card" key={p.id}><div className="family-card-top"><span className="avatar">{p.name[0].toUpperCase()}</span><div className="family-card-name"><strong>{p.name}</strong><small>{[p.relation||p.species,p.birthday,years===null?'':years+' лет'].filter(Boolean).join(' · ')}</small></div><button className="icon-button" aria-label={'Редактировать '+p.name} disabled={busy} onClick={()=>{setDraft({...p});setError('')}}><Pencil size={17}/></button><button className="icon-button" aria-label={'Удалить '+p.name} disabled={busy} onClick={()=>void remove(p)}><Trash2 size={17}/></button></div>{fields[kind].filter(([k])=>k!=='relation'&&k!=='species'&&p[k]).map(([k,l])=><div className="family-detail" key={k}><span>{l}</span><span>{p[k]}</span></div>)}{p.notes&&<p className="family-note">{p.notes}</p>}</article>})}</>}
+ </section>
+}

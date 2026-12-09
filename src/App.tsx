@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bell, Check, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Settings2 } from 'lucide-react';
 import { modules, type ModuleId } from './modules';
-import { db, type FamilyRecord } from './database';
+import Family from './Family';
 
 type Preferences = { order: ModuleId[]; hidden: ModuleId[] };
 const KEY = 'inamora.family.passport.preferences.v1';
@@ -23,21 +23,8 @@ export default function App() {
   const [prefs, setPrefs] = useState<Preferences>(readPreferences);
   const [active, setActive] = useState<ModuleId | null>(null);
   const [settings, setSettings] = useState(false);
-  const [name, setName] = useState('');
-  const [people, setPeople] = useState<FamilyRecord[]>([]);
-  const [error, setError] = useState('');
   const ordered = useMemo(() => prefs.order.map(id => modules.find(m => m.id === id)!).filter(Boolean), [prefs.order]);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(prefs)); }, [prefs]);
-  useEffect(() => {
-    void db.people.toArray().then(setPeople).catch(() => setError('Не удалось открыть локальную базу данных.'));
-  }, []);
-  const addPerson = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) return;
-    const item: FamilyRecord = { id: crypto.randomUUID(), name: name.trim(), kind: 'person', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-    try { await db.people.put(item); setPeople(await db.people.toArray()); setName(''); setError(''); }
-    catch { setError('Не удалось сохранить запись. Проверьте доступное место на устройстве.'); }
-  };
   const toggleModule = (id: ModuleId) => setPrefs(prev => ({ ...prev, hidden: prev.hidden.includes(id) ? prev.hidden.filter(x => x !== id) : [...prev.hidden,id] }));
   const shiftModule = (id: ModuleId, direction: number) => setPrefs(prev => {
     const order = [...prev.order]; const a = order.indexOf(id), b = a + direction;
@@ -57,7 +44,6 @@ export default function App() {
         <h1>{settings ? 'Настройки' : current?.label ?? 'Family Passport'}</h1>
         <p className="subtitle">{settings ? 'ПЕРСОНАЛИЗАЦИЯ' : active ? current?.description : 'СЕМЕЙНЫЙ ОРГАНАЙЗЕР'}</p>
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
       {settings ? <section className="panel">
         <h2>Разделы главной</h2><p className="muted">Скрытые разделы не удаляют сохранённые данные. Порядок можно изменить стрелками.</p>
         {ordered.map((m,idx) => <div className="setting-row" key={m.id}>
@@ -66,10 +52,7 @@ export default function App() {
           <button aria-label={'Выше '+m.label} disabled={!idx} onClick={() => shiftModule(m.id,-1)} className="icon-button"><ChevronUp size={18}/></button>
           <button aria-label={'Ниже '+m.label} disabled={idx===ordered.length-1} onClick={() => shiftModule(m.id,1)} className="icon-button"><ChevronDown size={18}/></button>
         </div>)}
-      </section> : active === 'family' ? <section className="panel"><h2>Моя семья</h2><p className="muted">Начните с добавления близкого человека. Это первая рабочая форма приложения.</p>
-        <form className="add-form" onSubmit={addPerson}><label htmlFor="person-name">Имя</label><div className="form-row"><input id="person-name" value={name} onChange={e => setName(e.target.value)} placeholder="Имя члена семьи" maxLength={100} required/><button className="primary" type="submit"><Plus size={17}/> Добавить</button></div></form>
-        <div className="list">{people.length ? people.map(p => <div className="person" key={p.id}><span className="avatar">{p.name.charAt(0).toUpperCase()}</span><strong>{p.name}</strong><Check size={16}/></div>) : <p className="muted">Пока нет записей.</p>}</div>
-      </section> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
+      </section> : active === 'family' ? <Family/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
       <>
         <div className="date-line">{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',weekday:'long'}).format(new Date())}</div>
         <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><p>Пока нет запланированных событий</p><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
