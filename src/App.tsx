@@ -69,7 +69,7 @@ export default function App() {
       </section> : active === 'family' ? <section className="panel"><h2>Моя семья</h2><p className="muted">Начните с добавления близкого человека. Это первая рабочая форма приложения.</p>
         <form className="add-form" onSubmit={addPerson}><label htmlFor="person-name">Имя</label><div className="form-row"><input id="person-name" value={name} onChange={e => setName(e.target.value)} placeholder="Имя члена семьи" maxLength={100} required/><button className="primary" type="submit"><Plus size={17}/> Добавить</button></div></form>
         <div className="list">{people.length ? people.map(p => <div className="person" key={p.id}><span className="avatar">{p.name.charAt(0).toUpperCase()}</span><strong>{p.name}</strong><Check size={16}/></div>) : <p className="muted">Пока нет записей.</p>}</div>
-      </section> : active ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
+      </section> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
       <>
         <div className="date-line">{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',weekday:'long'}).format(new Date())}</div>
         <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><p>Пока нет запланированных событий</p><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
