@@ -1,5 +1,5 @@
 import type {FamilyRecord,CalendarEvent} from './database';
-export type Occurrence={id:string;title:string;date:string;kind:'birthday'|'important'|'manual';personId?:string;note?:string;time?:string;place?:string;category?:string;participants?:string[];eventId?:string};
+export type Occurrence={id:string;title:string;date:string;kind:'birthday'|'important'|'manual';personId?:string;note?:string;time?:string;place?:string;category?:string;participants?:string[];eventId?:string; occurrenceStart?:string};
 export function localDate(d:Date){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function exists(s:string){const [y,m,d]=s.split('-').map(Number);const v=new Date(y,m-1,d);return v.getFullYear()===y&&v.getMonth()===m-1&&v.getDate()===d}
 export function occurrences(people:FamilyRecord[],events:CalendarEvent[],from:string,to:string):Occurrence[]{
@@ -17,8 +17,8 @@ export function occurrences(people:FamilyRecord[],events:CalendarEvent[],from:st
  for(;localDate(cursor)<=to;cursor.setDate(cursor.getDate()+1)){
  const date=localDate(cursor),delta=serial(cursor)-serial(start);if(delta<0||e.repeatUntil&&date>e.repeatUntil)continue;
  const match=delta===0||e.repeat==='daily'||e.repeat==='weekly'&&delta%7===0||e.repeat==='monthly'&&cursor.getDate()===start.getDate()||e.repeat==='yearly'&&cursor.getDate()===start.getDate()&&cursor.getMonth()===start.getMonth();
- if(!match)continue;
- for(let i=0;i<=duration;i++){const day=new Date(cursor);day.setDate(day.getDate()+i);add({id:e.id+':'+date+':'+i,eventId:e.id,title:e.title,date:localDate(day),kind:'manual',note:e.note,time:i===0?e.time:undefined,place:e.place,category:e.category,participants:e.participants})}
+ if(!match||e.excludedDates?.includes(date))continue;
+ for(let i=0;i<=duration;i++){const day=new Date(cursor);day.setDate(day.getDate()+i);add({id:e.id+':'+date+':'+i,eventId:e.id,occurrenceStart:date,title:e.title,date:localDate(day),kind:'manual',note:e.note,time:i===0?e.time:undefined,place:e.place,category:e.category,participants:e.participants})}
  }
  }
  return out.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.title.localeCompare(b.title,'ru'));
