@@ -1,0 +1,3 @@
+import type {Medicine,MedicineBatch} from './database';import {localDate} from './calendarModel';
+export function expiry(b:MedicineBatch){let openedExpiry='';if(b.opened&&b.daysAfterOpening!==undefined){const d=new Date(b.opened+'T00:00:00');d.setDate(d.getDate()+b.daysAfterOpening);openedExpiry=localDate(d)}return [b.expiry,openedExpiry].filter(Boolean).sort()[0]||''}
+export function stock(m:Medicine,today:string){const usable=m.batches.filter(b=>!expiry(b)||expiry(b)>=today);const unknown=usable.some(b=>b.quantity===undefined);const quantity=usable.reduce((n,b)=>n+(b.quantity||0),0);return {quantity,unknown,low:!unknown&&m.minimum!==undefined&&quantity<m.minimum,expired:m.batches.filter(b=>expiry(b)&&expiry(b)<today).length}}
