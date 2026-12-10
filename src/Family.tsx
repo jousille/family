@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import { db, type FamilyRecord } from './database';
+import { db, type FamilyRecord, type FamilyDocument } from './database';
 import PhotoCrop from './PhotoCrop';
 import { age, validBirthday } from './familyDates';
 type Kind = FamilyRecord['kind'];
@@ -13,13 +13,14 @@ const fields: Record<Kind, [Field,string][]> = {
 };
 export default function Family(){
  const [kind,setKind]=useState<Kind>('person');
+ const [documents,setDocuments]=useState<FamilyDocument[]>([]);
  const [records,setRecords]=useState<FamilyRecord[]>([]);
  const [draft,setDraft]=useState<FamilyRecord|null>(null);
  const [error,setError]=useState('');
  const [photoFile,setPhotoFile]=useState<File|string|null>(null);
  const [busy,setBusy]=useState(false);
  const [ready,setReady]=useState(false);
- useEffect(()=>{let live=true;db.people.toArray().then(v=>{if(live){setRecords(v);setReady(true)}}).catch(()=>{if(live)setError('Не удалось открыть базу данных')});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;Promise.all([db.people.toArray(),db.documents.toArray()]).then(([v,d])=>{if(live){setDocuments(d);setRecords(v);setReady(true)}}).catch(()=>{if(live)setError('Не удалось открыть базу данных')});return()=>{live=false}},[]);
  function start(){const now=new Date().toISOString();setDraft({id:crypto.randomUUID(),kind,name:'',createdAt:now,updatedAt:now});setError('')}
  function field(key:Field,value:string){setDraft(p=>p?{...p,[key]:value}:p)}
  async function save(e:React.FormEvent){e.preventDefault();if(!draft||busy||photoFile)return;const name=draft.name.trim();if(!name)return;
@@ -40,6 +41,6 @@ export default function Family(){
  <label>Заметки<textarea rows={3} value={draft.notes||''} onChange={e=>field('notes',e.target.value)}/></label>
  <div className="family-actions"><button className="primary" disabled={busy||!!photoFile} type="submit">Сохранить</button><button className="secondary" disabled={busy} type="button" onClick={()=>{setDraft(null);setPhotoFile(null);setError('')}}>Отмена</button></div></form>:<>
  <div className="family-toolbar"><h2>{tabs.find(t=>t.id===kind)?.label}</h2><button className="primary" disabled={!ready||busy} onClick={start}><Plus size={17}/> Добавить</button></div>
- {!ready?<p className="muted">Загрузка…</p>:visible.length===0?<p className="muted">Пока нет карточек.</p>:visible.map(p=>{const years=age(p.birthday||'',p.birthYear||'');return <article className="family-card" key={p.id}><div className="family-card-top">{p.photo?<img className="family-photo small" src={p.photo} alt=""/>:<span className="avatar">{p.name[0].toUpperCase()}</span>}<div className="family-card-name"><strong>{p.name}</strong><small>{[p.relation||p.species,p.birthday,years===null?'':years+' лет'].filter(Boolean).join(' · ')}</small></div><button className="icon-button" aria-label={'Редактировать '+p.name} disabled={busy} onClick={()=>{setDraft({...p});setError('')}}><Pencil size={17}/></button><button className="icon-button" aria-label={'Удалить '+p.name} disabled={busy} onClick={()=>void remove(p)}><Trash2 size={17}/></button></div>{fields[kind].filter(([k])=>k!=='relation'&&k!=='species'&&p[k]).map(([k,l])=><div className="family-detail" key={k}><span>{l}</span><span>{p[k]}</span></div>)}{p.importantDates?.map(v=><div className="family-detail" key={v.id}><span>{v.title}</span><span>{v.date.split("-").reverse().join(".")}{v.annual?" · ежегодно":""}</span></div>)}{p.notes&&<p className="family-note">{p.notes}</p>}</article>})}</>}
+ {!ready?<p className="muted">Загрузка…</p>:visible.length===0?<p className="muted">Пока нет карточек.</p>:visible.map(p=>{const years=age(p.birthday||'',p.birthYear||'');return <article className="family-card" key={p.id}><div className="family-card-top">{p.photo?<img className="family-photo small" src={p.photo} alt=""/>:<span className="avatar">{p.name[0].toUpperCase()}</span>}<div className="family-card-name"><strong>{p.name}</strong><small>{[p.relation||p.species,p.birthday,years===null?'':years+' лет'].filter(Boolean).join(' · ')}</small></div><button className="icon-button" aria-label={'Редактировать '+p.name} disabled={busy} onClick={()=>{setDraft({...p});setError('')}}><Pencil size={17}/></button><button className="icon-button" aria-label={'Удалить '+p.name} disabled={busy} onClick={()=>void remove(p)}><Trash2 size={17}/></button></div>{fields[kind].filter(([k])=>k!=='relation'&&k!=='species'&&p[k]).map(([k,l])=><div className="family-detail" key={k}><span>{l}</span><span>{p[k]}</span></div>)}{p.importantDates?.map(v=><div className="family-detail" key={v.id}><span>{v.title}</span><span>{v.date.split("-").reverse().join(".")}{v.annual?" · ежегодно":""}</span></div>)}{p.notes&&<p className="family-note">{p.notes}</p>}{documents.some(d=>!d.archived&&d.owners.includes(p.id))&&<details><summary>Документы</summary>{documents.filter(d=>!d.archived&&d.owners.includes(p.id)).map(d=><div className="family-detail" key={d.id}><span>{d.name}</span><span>{d.indefinite?'Бессрочный':d.expiry?.split('-').reverse().join('.')||'Срок не указан'}</span></div>)}</details>}</article>})}</>}
  </section>
 }
