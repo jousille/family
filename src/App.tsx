@@ -4,6 +4,7 @@ import { modules, type ModuleId } from './modules';
 import Family from './Family';
 import Shopping from './Shopping';
 import Recipes from './Recipes';
+import Celebrations from './Celebrations';
 import Health from './Health';
 import Calendar, {Upcoming} from './Calendar';
 
@@ -56,7 +57,7 @@ export default function App() {
           <button aria-label={'Выше '+m.label} disabled={!idx} onClick={() => shiftModule(m.id,-1)} className="icon-button"><ChevronUp size={18}/></button>
           <button aria-label={'Ниже '+m.label} disabled={idx===ordered.length-1} onClick={() => shiftModule(m.id,1)} className="icon-button"><ChevronDown size={18}/></button>
         </div>)}
-      </section> : active === 'family' ? <Family/> : active === 'shopping' ? <Shopping/> : active === 'recipes' ? <Recipes/> : active === 'health' ? <Health/> : active === 'calendar' ? <Calendar/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
+      </section> : active === 'family' ? <Family/> : active === 'shopping' ? <Shopping/> : active === 'recipes' ? <Recipes/> : active === 'celebrations' ? <Celebrations/> : active === 'health' ? <Health/> : active === 'calendar' ? <Calendar/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
       <>
         <div className="date-line">{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',weekday:'long'}).format(new Date())}</div>
         <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><Upcoming/><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
