@@ -1,0 +1,1 @@
+export function scaleQuantity(quantity:number|undefined,base:number|undefined,target:number){if(quantity===undefined)return '';return String(Math.round(quantity*(base&&base>0?target/base:1)*1000)/1000)}

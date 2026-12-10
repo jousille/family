@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {scaleQuantity} from './recipeModel';it('scales portions',()=>expect(scaleQuantity(200,2,5)).toBe('500'));it('keeps unknown amounts empty',()=>expect(scaleQuantity(undefined,2,5)).toBe(''));it('keeps quantity without base servings',()=>expect(scaleQuantity(2,undefined,5)).toBe('2'));
