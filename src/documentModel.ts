@@ -1,0 +1,1 @@
+export function documentStatus(expiry:string|undefined,indefinite:boolean,today:string){if(indefinite||!expiry)return 'none';const days=Math.round((Date.parse(expiry)-Date.parse(today))/86400000);return days<0?'expired':days<=90?'soon':'valid'}

@@ -12,6 +12,8 @@ export interface Recipe {id:string;name:string;category?:string;servings?:number
 export interface Celebration {id:string;name:string;date:string;annual:boolean;note?:string}
 export interface GiftRecord {id:string;name:string;personId:string;occasion?:string;date?:string;planned?:number;actual?:number;status:string;link?:string;note?:string;photo?:string}
 export interface CelebrationPlan {id:string;name:string;date:string;celebrationId?:string;enabled:string[];guests:string;place:string;time:string;menu:string;recipeIds:string[];tasks:{id:string;name:string;done:boolean}[];decor:string;planned?:number;actual?:number;shoppingListId?:string;inspiration:string}
+export interface DocumentAttachment {id:string;name:string;type:string;blob:Blob}
+export interface FamilyDocument {id:string;name:string;category:string;owners:string[];number?:string;issuer?:string;issued?:string;expiry?:string;indefinite:boolean;location?:string;note?:string;reminderDays:number[];archived:boolean;attachments:DocumentAttachment[];replaces?:string}
 class FamilyDatabase extends Dexie {
   people!: Table<FamilyRecord, string>;
   events!: Table<CalendarEvent, string>;
@@ -23,6 +25,7 @@ class FamilyDatabase extends Dexie {
  celebrations!: Table<Celebration,string>;
  gifts!: Table<GiftRecord,string>;
  plans!: Table<CelebrationPlan,string>;
+ documents!: Table<FamilyDocument,string>;
   constructor() {
     super('inamora-family-passport');
     this.version(1).stores({people:'id,kind,name',events:'id,date,title'});
@@ -32,6 +35,7 @@ class FamilyDatabase extends Dexie {
  this.version(5).stores({recipes:'id,name,category'});
  this.version(6).stores({celebrations:'id,date',gifts:'id,personId,status'});
  this.version(7).stores({plans:'id,date,celebrationId'});
+ this.version(8).stores({documents:'id,category,expiry'});
   }
 }
 export const db = new FamilyDatabase();

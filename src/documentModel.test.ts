@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {documentStatus} from './documentModel';it('detects expired',()=>expect(documentStatus('2026-01-01',false,'2026-01-02')).toBe('expired'));it('detects approaching expiry',()=>expect(documentStatus('2026-02-01',false,'2026-01-02')).toBe('soon'));it('handles indefinite',()=>expect(documentStatus('2026-01-01',true,'2026-01-02')).toBe('none'));
