@@ -19,7 +19,8 @@ export interface TripPlace {id:string;name:string;address?:string;link?:string;n
 export interface TripStop {id:string;name:string;date?:string;time?:string;placeId?:string;note?:string}
 export interface PackingItem {id:string;name:string;category:string;quantity?:string;personId?:string;packed:boolean}
 export interface PackingTemplate {id:string;name:string;items:PackingItem[]}
-export interface Trip {packing?:PackingItem[];places?:TripPlace[];itinerary?:TripStop[];tickets?:TripBooking[];lodging?:TripBooking[];id:string;name:string;status:'idea'|'upcoming'|'archive';start?:string;end?:string;destinations:string[];participants:string[];photo?:string;enabled:string[];notes:string;documentIds:string[];shoppingListId?:string;currency:string;planned?:number;actual?:number;preparation:{id:string;name:string;done:boolean}[];details:Record<string,string>}
+export interface TripExpense {id:string;name:string;category:string;currency:string;date?:string;planned?:number;actual?:number}
+export interface Trip {expenses?:TripExpense[];packing?:PackingItem[];places?:TripPlace[];itinerary?:TripStop[];tickets?:TripBooking[];lodging?:TripBooking[];id:string;name:string;status:'idea'|'upcoming'|'archive';start?:string;end?:string;destinations:string[];participants:string[];photo?:string;enabled:string[];notes:string;documentIds:string[];shoppingListId?:string;currency:string;planned?:number;actual?:number;preparation:{id:string;name:string;done:boolean}[];details:Record<string,string>}
 class FamilyDatabase extends Dexie {
   people!: Table<FamilyRecord, string>;
   events!: Table<CalendarEvent, string>;
