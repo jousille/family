@@ -26,7 +26,8 @@ export interface VehicleService {id:string;name:string;category:string;date?:str
 export interface WheelSet {id:string;name:string;season:string;tireSize?:string;tireModel?:string;rimSize?:string;rimModel?:string;storage?:string;note?:string;nextChange?:string}
 export interface WheelChange {id:string;setId:string;date:string;km?:number;note?:string}
 export interface VehicleContact {id:string;name:string;category:string;phone?:string;address?:string;link?:string;note?:string}
-export interface Vehicle {documentIds?:string[];contacts?:VehicleContact[];wheelSets?:WheelSet[];wheelChanges?:WheelChange[];services?:VehicleService[];id:string;name:string;photo?:string;make?:string;model?:string;year?:string;plate?:string;vin?:string;ownerId?:string;engine?:string;fuel?:string;tank?:string;technical?:string;note?:string;mileage:MileageEntry[]}
+export interface VehicleExpense {id:string;name:string;category:string;date:string;amount:number;currency:string;note?:string}
+export interface Vehicle {expenses?:VehicleExpense[];documentIds?:string[];contacts?:VehicleContact[];wheelSets?:WheelSet[];wheelChanges?:WheelChange[];services?:VehicleService[];id:string;name:string;photo?:string;make?:string;model?:string;year?:string;plate?:string;vin?:string;ownerId?:string;engine?:string;fuel?:string;tank?:string;technical?:string;note?:string;mileage:MileageEntry[]}
 class FamilyDatabase extends Dexie {
   people!: Table<FamilyRecord, string>;
   events!: Table<CalendarEvent, string>;

@@ -1,0 +1,3 @@
+import type {Vehicle,VehicleExpense} from './database';
+export function vehicleExpenses(v:Vehicle,period:string=''){const rows:VehicleExpense[]=[...(v.expenses||[]),...(v.services||[]).filter(s=>s.cost!==undefined).map(s=>({id:'service:'+s.id,name:s.name,category:'Обслуживание и ремонт',date:s.date||'',amount:s.cost!,currency:s.currency}))];return rows.filter(x=>!period||x.date.startsWith(period))}
+export function vehicleTotals(rows:VehicleExpense[]){const totals:Record<string,number>=Object.create(null);for(const x of rows){const c=x.currency.trim().toUpperCase();totals[c]=(totals[c]||0)+x.amount}return totals}
