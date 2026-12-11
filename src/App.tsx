@@ -1,3 +1,4 @@
+import Reminders from './Reminders';
 import Vehicles from './Vehicles';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bell, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Settings2 } from 'lucide-react';
@@ -31,6 +32,7 @@ export default function App() {
   const [prefs, setPrefs] = useState<Preferences>(readPreferences);
   const [active, setActive] = useState<ModuleId | null>(null);
   const [settings, setSettings] = useState(false);
+ const [reminders,setReminders]=useState(false);
   const ordered = useMemo(() => prefs.order.map(id => modules.find(m => m.id === id)!).filter(Boolean), [prefs.order]);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(prefs)); }, [prefs]);
   const toggleModule = (id: ModuleId) => setPrefs(prev => ({ ...prev, hidden: prev.hidden.includes(id) ? prev.hidden.filter(x => x !== id) : [...prev.hidden,id] }));
@@ -44,16 +46,16 @@ export default function App() {
   return <div className="app">
     <header className="topbar">
       <span className="brand">I N A M O R A</span>
-      <button className="icon-button" aria-label="Настройки" onClick={() => { setActive(null); setSettings(s => !s); }}><Settings2 size={21} /></button>
+      <button className="icon-button" aria-label="Настройки" onClick={() => { setActive(null); setReminders(false); setSettings(s => !s); }}><Settings2 size={21} /></button>
     </header>
     <main>
       <div className="heading">
-        {active || settings ? <button className="back" onClick={() => {setActive(null); setSettings(false);}}><ArrowLeft size={18}/> На главную</button> : null}
-        <h1>{settings ? 'Настройки' : current?.label ?? 'Family Passport'}</h1>
-        <p className="subtitle">{settings ? 'ПЕРСОНАЛИЗАЦИЯ' : active ? current?.description : 'СЕМЕЙНЫЙ ОРГАНАЙЗЕР'}</p>
+        {active || settings || reminders ? <button className="back" onClick={() => {setActive(null); setSettings(false); setReminders(false);}}><ArrowLeft size={18}/> На главную</button> : null}
+        <h1>{reminders ? 'Напоминания' : settings ? 'Настройки' : current?.label ?? 'Family Passport'}</h1>
+        <p className="subtitle">{reminders ? 'СЕМЕЙНЫЕ СОБЫТИЯ' : settings ? 'ПЕРСОНАЛИЗАЦИЯ' : active ? current?.description : 'СЕМЕЙНЫЙ ОРГАНАЙЗЕР'}</p>
       </div>
-      {settings ? <section className="panel">
-        <h2>Разделы главной</h2><p className="muted">Скрытые разделы не удаляют сохранённые данные. Порядок можно изменить стрелками.</p>
+      {reminders ? <Reminders/> : settings ? <section className="panel">
+        <button className="secondary" onClick={()=>{setSettings(false);setReminders(true)}}>Напоминания</button><h2>Разделы главной</h2><p className="muted">Скрытые разделы не удаляют сохранённые данные. Порядок можно изменить стрелками.</p>
         {ordered.map((m,idx) => <div className="setting-row" key={m.id}>
           <m.icon size={20}/><span>{m.label}</span>
           <button aria-label={prefs.hidden.includes(m.id) ? 'Показать '+m.label : 'Скрыть '+m.label} onClick={() => toggleModule(m.id)} className="icon-button">{prefs.hidden.includes(m.id) ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
@@ -63,7 +65,7 @@ export default function App() {
       </section> : active === 'family' ? <Family/> : active === 'shopping' ? <Shopping/> : active === 'recipes' ? <Recipes/> : active === 'documents' ? <Documents/> : active === 'trips' ? <Trips/> : active === 'vehicles' ? <Vehicles/> : active === 'celebrations' ? <Celebrations/> : active === 'health' ? <Health/> : active === 'calendar' ? <Calendar/> : current ? <section className="panel placeholder"><current.icon size={30}/><h2>{current.label}</h2><p className="muted">Раздел подготовлен для последовательной реализации по утверждённой спецификации MVP.</p></section> :
       <>
         <div className="date-line">{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',weekday:'long'}).format(new Date())}</div>
-        <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><Bell size={19}/></div><Upcoming/><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
+        <section className="upcoming"><div className="upcoming-top"><h2>Ближайшее</h2><button className="icon-button" aria-label="Напоминания" onClick={()=>setReminders(true)}><Bell size={19}/></button></div><Upcoming/><button onClick={() => setActive('calendar')} className="upcoming-link"><Plus size={16}/> Открыть календарь <ArrowRight size={15}/></button></section>
         <div className="module-grid">{ordered.filter(m => !prefs.hidden.includes(m.id)).map((m,i) => <button className="module-card" key={m.id} onClick={() => setActive(m.id)}><span className="card-number">{String(i+1).padStart(2,'0')}</span><m.icon size={26} strokeWidth={1.5}/><span className="card-label">{m.label}</span></button>)}</div>
         {!ordered.some(m => !prefs.hidden.includes(m.id)) && <p className="muted empty">Все разделы скрыты. Включите нужные в настройках.</p>}
         <button className="customize" onClick={() => setSettings(true)}><Settings2 size={17}/> Настроить главный экран</button>
