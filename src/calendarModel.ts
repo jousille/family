@@ -1,8 +1,8 @@
-import type {FamilyRecord,CalendarEvent,Celebration,CelebrationPlan,FamilyDocument,Trip} from './database';
-export type Occurrence={id:string;title:string;date:string;kind:'birthday'|'important'|'manual'|'celebration'|'document'|'trip';personId?:string;note?:string;time?:string;place?:string;category?:string;participants?:string[];eventId?:string; occurrenceStart?:string};
+import type {FamilyRecord,CalendarEvent,Celebration,CelebrationPlan,FamilyDocument,Trip,Vehicle} from './database';
+export type Occurrence={id:string;title:string;date:string;kind:'birthday'|'important'|'manual'|'celebration'|'document'|'trip'|'vehicle';personId?:string;note?:string;time?:string;place?:string;category?:string;participants?:string[];eventId?:string; occurrenceStart?:string};
 export function localDate(d:Date){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function exists(s:string){const [y,m,d]=s.split('-').map(Number);const v=new Date(y,m-1,d);return v.getFullYear()===y&&v.getMonth()===m-1&&v.getDate()===d}
-export function occurrences(people:FamilyRecord[],events:CalendarEvent[],from:string,to:string,celebrations:Celebration[]=[],plans:CelebrationPlan[]=[],documents:FamilyDocument[]=[],trips:Trip[]=[]):Occurrence[]{
+export function occurrences(people:FamilyRecord[],events:CalendarEvent[],from:string,to:string,celebrations:Celebration[]=[],plans:CelebrationPlan[]=[],documents:FamilyDocument[]=[],trips:Trip[]=[],vehicles:Vehicle[]=[]):Occurrence[]{
  const out:Occurrence[]=[];const add=(v:Occurrence)=>{if(v.date>=from&&v.date<=to&&exists(v.date))out.push(v)};
  for(const p of people){for(let y=Number(from.slice(0,4));y<=Number(to.slice(0,4));y++){
  if(p.birthday&&(!p.birthYear||y>=Number(p.birthYear))){const [d,m]=p.birthday.split('.');add({id:p.id+':birthday:'+y,title:'День рождения · '+p.name,date:y+'-'+m+'-'+d,kind:'birthday',personId:p.id})}
@@ -17,6 +17,7 @@ export function occurrences(people:FamilyRecord[],events:CalendarEvent[],from:st
  if(t.enabled.includes('tickets'))for(const b of t.tickets||[]){emit(b.id+':departure','Отправление · '+b.name,b.start,b.startTime,b.from);emit(b.id+':arrival','Прибытие · '+b.name,b.end,b.endTime,b.to)}
  if(t.enabled.includes('lodging'))for(const b of t.lodging||[]){emit(b.id+':checkin','Заезд · '+b.name,b.start,b.startTime,b.address);emit(b.id+':checkout','Выезд · '+b.name,b.end,b.endTime,b.address)}
  }
+ for(const v of vehicles){const emit=(id:string,title:string,date?:string)=>{if(date)add({id:'vehicle:'+v.id+':'+id,title:title+' · '+v.name,date,kind:'vehicle',participants:v.ownerId?[v.ownerId]:[]})};for(const s of v.services||[])emit('service:'+s.id,'Обслуживание: '+s.name,s.nextDate);const changes=v.wheelChanges||[];const latest=[...changes].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];const set=v.wheelSets?.find(x=>x.id===latest?.setId);if(set)emit('wheel:'+set.id,'Сезонная замена шин',set.nextChange)}
  for(const e of events){
  const start=new Date(e.date+'T00:00:00'),end=new Date((e.endDate||e.date)+'T00:00:00');
  const serial=(d:Date)=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
