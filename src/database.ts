@@ -22,7 +22,8 @@ export interface PackingTemplate {id:string;name:string;items:PackingItem[]}
 export interface TripExpense {id:string;name:string;category:string;currency:string;date?:string;planned?:number;actual?:number}
 export interface Trip {expenses?:TripExpense[];packing?:PackingItem[];places?:TripPlace[];itinerary?:TripStop[];tickets?:TripBooking[];lodging?:TripBooking[];id:string;name:string;status:'idea'|'upcoming'|'archive';start?:string;end?:string;destinations:string[];participants:string[];photo?:string;enabled:string[];notes:string;documentIds:string[];shoppingListId?:string;currency:string;planned?:number;actual?:number;preparation:{id:string;name:string;done:boolean}[];details:Record<string,string>}
 export interface MileageEntry {id:string;date:string;km:number}
-export interface Vehicle {id:string;name:string;photo?:string;make?:string;model?:string;year?:string;plate?:string;vin?:string;ownerId?:string;engine?:string;fuel?:string;tank?:string;technical?:string;note?:string;mileage:MileageEntry[]}
+export interface VehicleService {id:string;name:string;category:string;date?:string;km?:number;provider?:string;parts?:string;cost?:number;currency:string;nextDate?:string;nextKm?:number;note?:string;link?:string}
+export interface Vehicle {services?:VehicleService[];id:string;name:string;photo?:string;make?:string;model?:string;year?:string;plate?:string;vin?:string;ownerId?:string;engine?:string;fuel?:string;tank?:string;technical?:string;note?:string;mileage:MileageEntry[]}
 class FamilyDatabase extends Dexie {
   people!: Table<FamilyRecord, string>;
   events!: Table<CalendarEvent, string>;
