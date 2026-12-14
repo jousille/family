@@ -1,0 +1,1 @@
+import {it,expect} from 'vitest';import {validPin,delayFor} from './pinModel';it('validates four digits and limits retry delay',()=>{expect(validPin('0123')).toBe(true);expect(validPin('123')).toBe(false);expect(delayFor(4)).toBe(0);expect(delayFor(5)).toBe(30);expect(delayFor(20)).toBe(300)});
